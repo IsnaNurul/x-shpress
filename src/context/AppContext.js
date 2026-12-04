@@ -108,16 +108,17 @@ function isUnknownFieldError(err) {
   return err instanceof ERPNextError && /field not permitted in query/i.test(err.message || "");
 }
 
-// Field titik lokasi tujuan (alamat customer) di Delivery Request -- diisi admin/dispatcher lewat
-// pin di peta pas bikin pesanan (field "Titik Pengiriman"), dipakai utk tombol "Buka di Maps" biar
-// kurir langsung diarahkan Google Maps ke titik yg sama persis. Fetch dibungkus fallback kayak
-// field2 lain -- kalau ternyata belum ke-migrate/field-nya nggak ada, app tetap jalan normal, cuma
-// tombol Maps-nya nggak muncul dulu.
-const DELIVERY_LOCATION_FIELDS = ["delivery_latitude", "delivery_longitude"];
+// Field2 Delivery Request yg ditambahin belakangan (titik lokasi/link Maps tujuan, kebutuhan
+// Helper) -- fetch dibungkus fallback: kalau ternyata belum ke-migrate/field-nya nggak ada di
+// server, app tetap jalan normal, cuma info terkait field itu yg nggak muncul dulu.
+const DELIVERY_EXTRA_FIELDS = [
+  "delivery_latitude", "delivery_longitude", "delivery_maps_link",
+  "need_helper", "jumlah_helper", "nama_helper", "cod_settled",
+];
 async function fetchDeliveryRequests({ filters, limit, orderBy }) {
   try {
     return await erpGetList("Delivery Request", {
-      fields: [...DELIVERY_FIELDS, ...DELIVERY_LOCATION_FIELDS],
+      fields: [...DELIVERY_FIELDS, ...DELIVERY_EXTRA_FIELDS],
       filters,
       limit,
       orderBy,
@@ -910,6 +911,26 @@ export function AppProvider({ children }) {
     [applyDeliveryPatch, addDriverLogEntry, attemptDeliveryStatusSync]
   );
 
+  // Pengiriman COD yg SUDAH Terkirim tapi uangnya belum dilaporkan disetor -- dicek LIVE dari
+  // `deliveries` (bukan field/doctype terpisah), jadi otomatis "nyambung" ke hari berikutnya kalau
+  // belum diselesaikan. Dipakai sbg gerbang: blokir Pengecekan Kendaraan hari baru (lihat
+  // HomeScreen), blokir "Kirim Pesanan" (lihat DeliveriesScreen), & munculin konfirmasi pas
+  // "Akhiri Hari Ini".
+  const unsettledCodDeliveries = useMemo(
+    () => deliveries.filter((d) => d.status === "terkirim" && d.paymentMethod === "COD" && !d.codSettled),
+    [deliveries]
+  );
+
+  // Driver lapor sendiri "uang COD sudah diserahkan" -- update SEMUA pengiriman COD yg masih
+  // nyangkut punya driver ini sekaligus jadi "Sudah" (laporan lokal, optimis, bukan dikonfirmasi
+  // admin -- lihat unsettledCodDeliveries di atas).
+  const settleCod = useCallback(() => {
+    const ids = unsettledCodDeliveries.map((d) => d.id);
+    if (ids.length === 0) return;
+    updateDeliveries((prev) => prev.map((d) => (ids.includes(d.id) ? { ...d, codSettled: true } : d)));
+    ids.forEach((id) => attemptDeliveryStatusSync(id, { cod_settled: "Sudah" }));
+  }, [unsettledCodDeliveries, updateDeliveries, attemptDeliveryStatusSync]);
+
   // Tarik ulang histori "Riwayat Aksi" (Mulai/Transit/Selesai) dari ERP -- sama kayak
   // refreshActivities() tapi utk doctype "Driver Log". Dibutuhin krn addDriverLogEntry cuma nulis
   // SEKALI (create saja, nggak pernah dibaca balik), jadi kalau data lokal hilang (abis Hapus Data
@@ -1402,6 +1423,8 @@ export function AppProvider({ children }) {
       finishDay,
       transitPickup,
       completeDeliveries,
+      unsettledCodDeliveries,
+      settleCod,
       addExpense,
       deleteExpense,
       updateExpense,
@@ -1433,7 +1456,7 @@ export function AppProvider({ children }) {
       outlets, outletsLoading, refreshOutlets, outletName,
       todaysKendaraan, todaysKendaraanLoading, refreshTodaysKendaraan,
       updateProfile,
-      startDay, finishDay, transitPickup, completeDeliveries,
+      startDay, finishDay, transitPickup, completeDeliveries, unsettledCodDeliveries, settleCod,
       addExpense, deleteExpense, updateExpense,
       addKendala, deleteKendala, updateKendala, addPengecekan, deletePengecekan, addCuciKendaraan, deleteCuciKendaraan, updateCuciKendaraan,
       activitiesLoading, refreshActivities,

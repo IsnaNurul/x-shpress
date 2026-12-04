@@ -9,6 +9,7 @@ import Lightbox from "../components/Lightbox";
 import AppIcon from "../components/AppIcon";
 import { formatTimestamp, formatRupiah, waLink } from "../utils/format";
 import { statusLabel, statusKey, failureReasonLabel } from "../data/constants";
+import { getMapsUrl } from "../api/mapDelivery";
 
 // Halaman ini sekarang READ-ONLY -- semua aksi (Mulai/Transit/Selesai/Gagal) dipindah ke Home,
 // karena di alur baru aksi itu dipilih per-outlet/per-batch, bukan per-pengiriman dari halaman ini.
@@ -47,6 +48,9 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   const produkDetail = [item.itemName, item.qty ? `${item.qty} pcs` : null].filter(Boolean).join(" · ");
   const jarakDetail = item.distanceNormal
     ? `${item.distanceNormal} km${item.distanceExtra ? ` (+${item.distanceExtra} km tambahan)` : ""}`
+    : null;
+  const helperDetail = item.needHelper
+    ? [item.jumlahHelper ? `${item.jumlahHelper} orang` : null, item.namaHelper].filter(Boolean).join(" · ") || "Ya"
     : null;
 
   return (
@@ -102,7 +106,7 @@ export default function DeliveryDetailScreen({ route, navigation }) {
           {item.outlet ? <DetailField label="Outlet Asal" value={outletName(item.outlet)} colors={colors} /> : null}
           <DetailField label="Penerima" value={item.penerima} colors={colors} />
           {item.customerCategory ? <DetailField label="Kategori Pelanggan" value={item.customerCategory} colors={colors} /> : null}
-          {item.latitude && item.longitude ? (
+          {getMapsUrl(item) ? (
             <View style={{ marginBottom: 12 }}>
               <Text style={{ fontSize: 11, color: colors.textMuted, fontFamily: fontFamily.bold, letterSpacing: 0.3, marginBottom: 3 }}>
                 Alamat
@@ -110,7 +114,7 @@ export default function DeliveryDetailScreen({ route, navigation }) {
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                 <Text style={{ fontSize: 15, color: colors.text, fontFamily: fontFamily.semiBold, flex: 1 }}>{item.alamat}</Text>
                 <TouchableOpacity
-                  onPress={() => Linking.openURL(`https://www.google.com/maps?q=${item.latitude},${item.longitude}`)}
+                  onPress={() => Linking.openURL(getMapsUrl(item))}
                   style={[styles.callBtn, { backgroundColor: colors.blueSoft }]}
                 >
                   <AppIcon name="navigate-outline" size={15} color={colors.purple2} />
@@ -123,6 +127,7 @@ export default function DeliveryDetailScreen({ route, navigation }) {
           {item.landmark ? <DetailField label="Patokan" value={item.landmark} colors={colors} /> : null}
           {alamatDetail ? <DetailField label="RT/RW · Desa · Kecamatan" value={alamatDetail} colors={colors} /> : null}
           {jarakDetail ? <DetailField label="Jarak Tempuh" value={jarakDetail} colors={colors} /> : null}
+          {helperDetail ? <DetailField label="Helper" value={helperDetail} colors={colors} /> : null}
           {produkDetail ? <DetailField label="Produk" value={produkDetail} colors={colors} /> : null}
           {item.productPhoto ? (
             <View style={{ marginBottom: 12 }}>

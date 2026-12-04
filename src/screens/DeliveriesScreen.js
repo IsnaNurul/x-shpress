@@ -12,6 +12,7 @@ import { showConfirmPopup } from "../components/ConfirmPopup";
 import { showStatusPopup } from "../components/StatusPopup";
 import { formatDateRangeLabel, todayISO, shiftDateISO } from "../utils/format";
 import { statusLabel, statusKey } from "../data/constants";
+import { getMapsUrl } from "../api/mapDelivery";
 
 // "Ditugaskan" sengaja nggak ada di sini -- status itu sekarang cuma nampung di "Pesanan
 // Tersedia" (lihat refreshAvailableDeliveries di AppContext.js), nggak pernah masuk "Tugas Saya".
@@ -35,6 +36,7 @@ export default function DeliveriesScreen({ navigation }) {
     sendDelivery,
     outletName,
     pendingDeliveryIds,
+    unsettledCodDeliveries,
   } = useApp();
   const [filter, setFilter] = useState("semua");
   const [view, setView] = useState("tugas"); // "tugas" | "tersedia"
@@ -82,6 +84,17 @@ export default function DeliveriesScreen({ navigation }) {
   );
 
   function handleSend(item) {
+    // Masih ada uang COD pengiriman sebelumnya yg belum dilaporkan disetor -> nggak bisa ambil
+    // pesanan baru sama sekali (lihat unsettledCodDeliveries & "Saya Sudah Menyerahkan Uang COD"
+    // di HomeScreen -- itu satu2nya cara lepas kuncinya).
+    if (unsettledCodDeliveries.length > 0) {
+      showStatusPopup({
+        type: "error",
+        title: "Belum Bisa Ambil Pesanan",
+        message: "Masih ada uang COD pengiriman sebelumnya yang belum diserahkan. Selesaikan dulu lewat Home.",
+      });
+      return;
+    }
     showConfirmPopup({
       title: "Kirim Pesanan Ini?",
       message: `Pesanan ${item.penerima} akan ditandai "Dalam Perjalanan" dan masuk ke daftar "Tugas Saya".`,
@@ -276,9 +289,9 @@ export default function DeliveriesScreen({ navigation }) {
                     ) : null}
 
                     <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
-                      {item.latitude && item.longitude ? (
+                      {getMapsUrl(item) ? (
                         <TouchableOpacity
-                          onPress={() => Linking.openURL(`https://www.google.com/maps?q=${item.latitude},${item.longitude}`)}
+                          onPress={() => Linking.openURL(getMapsUrl(item))}
                           style={[styles.sideBtn, { flex: 1, backgroundColor: colors.blueSoft }]}
                           activeOpacity={0.8}
                         >
@@ -335,10 +348,11 @@ function AlamatLine({ item, colors }) {
 // TouchableOpacity sendiri di dalam row yg juga TouchableOpacity (buka detail) -- nested touchable
 // di RN otomatis nangkep tap-nya sendiri, nggak ikut nge-trigger onPress parent-nya.
 function MapsButton({ item, colors }) {
-  if (!item.latitude || !item.longitude) return null;
+  const mapsUrl = getMapsUrl(item);
+  if (!mapsUrl) return null;
   return (
     <TouchableOpacity
-      onPress={() => Linking.openURL(`https://www.google.com/maps?q=${item.latitude},${item.longitude}`)}
+      onPress={() => Linking.openURL(mapsUrl)}
       style={[styles.mapsBtn, { backgroundColor: colors.blueSoft }]}
       activeOpacity={0.8}
     >

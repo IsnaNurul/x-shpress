@@ -29,6 +29,15 @@ export function toErpDatetime(ms) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
 
+// Tentuin URL Maps yg dipakai tombol "Buka di Maps"/"Lihat Lokasi" -- diutamakan link Maps manual
+// (delivery_maps_link, diisi admin/dispatcher) kalau ada, baru jatuh balik ke koordinat
+// lat/long kalau link-nya kosong. Null kalau dua-duanya kosong -> tombol disembunyiin pemanggil.
+export function getMapsUrl(item) {
+  if (item.mapsLink) return item.mapsLink;
+  if (item.latitude && item.longitude) return `https://www.google.com/maps?q=${item.latitude},${item.longitude}`;
+  return null;
+}
+
 // Mapping doc "Delivery Request" (ERPNext) -> bentuk data pengiriman yang dipakai mobile.
 // Field departed_at/delivered_at/failed_at/km_arrival/proof_of_delivery/failure_reason BELUM
 // ada di ERP (belum ditambahkan admin) -> akan selalu null dari ERP, mobile tetap simpan
@@ -70,6 +79,14 @@ export function mapErpToDelivery(doc) {
     itemLocationNote: doc.item_location_note || null,
     latitude: doc.delivery_latitude || null,
     longitude: doc.delivery_longitude || null,
+    mapsLink: doc.delivery_maps_link || null,
+    needHelper: doc.need_helper === "Ya",
+    jumlahHelper: doc.jumlah_helper || null,
+    namaHelper: doc.nama_helper || null,
+    // Default dianggap SUDAH disetor kecuali field-nya eksplisit "Belum" -- biar nggak keblokir
+    // salah pas transisi migrasi (field belum ke-migrate -> doc.cod_settled undefined), dan
+    // histori lama yg belum ke-backfill tetap aman nggak nge-block siapa pun.
+    codSettled: doc.cod_settled !== "Belum",
     departedAt: toMillis(doc.departed_at),
     kmArrival: doc.end_km || null, // KM checkpoint "Selesai"/"Gagal" -> field ERP sungguhan (end_km)
     proofPhoto: erpFileUrl(doc.proof_of_delivery),

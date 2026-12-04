@@ -44,6 +44,8 @@ export default function HomeScreen({ navigation }) {
     finishDay,
     transitPickup,
     completeDeliveries,
+    unsettledCodDeliveries,
+    settleCod,
     clearLocalData,
   } = useApp();
   const today = todayISO();
@@ -370,17 +372,38 @@ export default function HomeScreen({ navigation }) {
       Alert.alert("Lengkapi data", "Foto kendaraan/odometer wajib diisi.");
       return;
     }
-    showConfirmPopup({
-      title: "Akhiri Hari Ini?",
-      message: "Aksi ini menandakan pengiriman kamu hari ini sudah selesai, dan kamu baru bisa mulai pengiriman lagi besok.",
-      confirmText: "Ya, Akhiri",
-      danger: true,
-      onConfirm: async () => {
-        const location = await captureLocationSilently();
-        finishDay(kmNum, finishPhoto, finishDeskripsi.trim(), finishKendaraan, location);
-        setFinishOpen(false);
-      },
-    });
+    const confirmAkhiriHari = () => {
+      showConfirmPopup({
+        title: "Akhiri Hari Ini?",
+        message: "Aksi ini menandakan pengiriman kamu hari ini sudah selesai, dan kamu baru bisa mulai pengiriman lagi besok.",
+        confirmText: "Ya, Akhiri",
+        danger: true,
+        onConfirm: async () => {
+          const location = await captureLocationSilently();
+          finishDay(kmNum, finishPhoto, finishDeskripsi.trim(), finishKendaraan, location);
+          setFinishOpen(false);
+        },
+      });
+    };
+
+    // Masih ada pengiriman COD yg belum dilaporkan disetor -> tanya dulu sebelum lanjut ke
+    // konfirmasi Akhiri Hari. "Belum" = batal akhiri hari, tetap di "Trip Dimulai" (lihat gerbang
+    // Pengecekan Kendaraan besok & "Kirim Pesanan" di DeliveriesScreen -- sama2 ngecek
+    // unsettledCodDeliveries ini).
+    if (unsettledCodDeliveries.length > 0) {
+      showConfirmPopup({
+        title: "Uang COD",
+        message: "Apakah uang COD sudah diserahkan?",
+        confirmText: "Sudah",
+        cancelText: "Belum",
+        onConfirm: () => {
+          settleCod();
+          confirmAkhiriHari();
+        },
+      });
+      return;
+    }
+    confirmAkhiriHari();
   }
 
   const dalamPerjalananOptions = selesaiCandidates.map((d) => ({ label: deliveryPickLabel(d), value: d.id, sublabel: deliveryPickSublabel(d) }));
@@ -451,6 +474,32 @@ export default function HomeScreen({ navigation }) {
           <View style={[styles.gateCard, { backgroundColor: colors.card, borderColor: colors.border, alignItems: "center" }]}>
             <ActivityIndicator size="small" color={colors.purple2} />
             <Text style={[styles.gateSub, { color: colors.textMuted, marginTop: 8 }]}>Memeriksa status hari ini...</Text>
+          </View>
+        ) : !hasPengecekanToday && unsettledCodDeliveries.length > 0 ? (
+          <View style={[styles.gateCard, { backgroundColor: colors.card, borderColor: colors.orange }]}>
+            <View style={styles.gateHeadRow}>
+              <View style={[styles.gateIconCircle, { backgroundColor: colors.orangeSoft }]}>
+                <AppIcon name="cash-outline" size={22} color={colors.orange} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={styles.gateTitleRow}>
+                  <Text style={[styles.gateTitle, { color: colors.text }]}>Uang COD Belum Disetor</Text>
+                  <View style={[styles.gateBadge, { backgroundColor: colors.orange }]}>
+                    <Text style={styles.gateBadgeText}>WAJIB</Text>
+                  </View>
+                </View>
+                <Text style={[styles.gateSub, { color: colors.textMuted }]}>
+                  Masih ada {unsettledCodDeliveries.length} pengiriman COD yang uangnya belum diserahkan.
+                  Pengecekan Kendaraan & aktivitas hari ini belum bisa dimulai sebelum diselesaikan.
+                </Text>
+              </View>
+            </View>
+            <PrimaryButton
+              title="Saya Sudah Menyerahkan Uang COD"
+              icon={{ name: "checkmark-done-outline" }}
+              onPress={settleCod}
+              style={{ backgroundColor: colors.orange, marginTop: 14 }}
+            />
           </View>
         ) : !hasPengecekanToday ? (
           <View style={[styles.gateCard, { backgroundColor: colors.card, borderColor: colors.orange }]}>

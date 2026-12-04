@@ -109,24 +109,36 @@ function isUnknownFieldError(err) {
 }
 
 // Field2 Delivery Request yg ditambahin belakangan (titik lokasi/link Maps tujuan, kebutuhan
-// Helper) -- fetch dibungkus fallback: kalau ternyata belum ke-migrate/field-nya nggak ada di
-// server, app tetap jalan normal, cuma info terkait field itu yg nggak muncul dulu.
-const DELIVERY_EXTRA_FIELDS = [
-  "delivery_latitude", "delivery_longitude", "delivery_maps_link",
-  "need_helper", "jumlah_helper", "nama_helper", "cod_settled",
+// Helper, status setor COD) -- fetch dibungkus fallback BERTINGKAT (bukan 1 fallback gabungan):
+// kalau grup paling baru/paling belum tentu ke-migrate (Helper) bikin server nolak query (field
+// nggak dikenal), itu doang yg dilepas dan dicoba ulang, field grup lain (termasuk cod_settled,
+// yg dipakai buat GERBANG COD -- jangan sampai ikut ke-skip diam2 cuma gara2 Helper belum
+// di-migrate) tetap diminta. cod_settled sengaja ditaruh di urutan paling akhir dilepas.
+const DELIVERY_LOCATION_FIELDS = ["delivery_latitude", "delivery_longitude", "delivery_maps_link"];
+const DELIVERY_HELPER_FIELDS = ["need_helper", "jumlah_helper", "nama_helper"];
+const DELIVERY_COD_FIELDS = ["cod_settled"];
+const DELIVERY_FIELD_FALLBACKS = [
+  [...DELIVERY_LOCATION_FIELDS, ...DELIVERY_HELPER_FIELDS, ...DELIVERY_COD_FIELDS],
+  [...DELIVERY_LOCATION_FIELDS, ...DELIVERY_COD_FIELDS],
+  [...DELIVERY_COD_FIELDS],
+  [],
 ];
 async function fetchDeliveryRequests({ filters, limit, orderBy }) {
-  try {
-    return await erpGetList("Delivery Request", {
-      fields: [...DELIVERY_FIELDS, ...DELIVERY_EXTRA_FIELDS],
-      filters,
-      limit,
-      orderBy,
-    });
-  } catch (err) {
-    if (!isUnknownFieldError(err)) throw err;
-    return erpGetList("Delivery Request", { fields: DELIVERY_FIELDS, filters, limit, orderBy });
+  let lastErr;
+  for (const extraFields of DELIVERY_FIELD_FALLBACKS) {
+    try {
+      return await erpGetList("Delivery Request", {
+        fields: [...DELIVERY_FIELDS, ...extraFields],
+        filters,
+        limit,
+        orderBy,
+      });
+    } catch (err) {
+      if (!isUnknownFieldError(err)) throw err;
+      lastErr = err;
+    }
   }
+  throw lastErr;
 }
 
 export function AppProvider({ children }) {

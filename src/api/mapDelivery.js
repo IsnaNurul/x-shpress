@@ -54,6 +54,7 @@ export function mapErpToDelivery(doc) {
     outlet: doc.outlet || null,
     vehicleType: doc.vehicle_type || null, // MOTOR | MOBIL -> dari ERP, dipakai utk saran kendaraan
     vehiclePlat: doc.vehicle || null, // Link ke doctype Vehicle (Custom Field) -> name-nya = plat nomor, diisi dispatcher/admin
+    deliveryType: doc.delivery_type || null, // Sales | Sales Invoice | Antar Outlet -> dari ERP, label tampilan lihat deliveryTypeLabel()
     pickupKm: doc.pickup_km || null, // KM checkpoint "Transit/Ambil Barang di Outlet" -> field ERP sungguhan
     catatan: doc.notes || "",
     status: STATUS_FROM_ERP[doc.delivery_status] || "pending",

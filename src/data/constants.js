@@ -40,14 +40,14 @@ export function kendalaIdFromLabel(label) {
   return t ? t.id : "lainnya";
 }
 
-// Jenis transit (ambil barang di outlet) -- klasifikasi lokal, belum ada field khusus di ERP
-// Driver Log, jadi digabung ke teks catatan/notes saat 1 aksi Transit dicatat.
+// Tipe Pengiriman -- klasifikasi lokal (dipilih manual oleh kurir), belum ada field khusus di
+// ERP Driver Log, jadi digabung ke teks catatan/notes saat 1 aksi Selesai dicatat.
 export const TRANSIT_TYPES = [
-  { id: "customer", label: "Pengiriman Customer" },
-  { id: "fmcg", label: "Pengiriman FMCG" },
-  { id: "fhs", label: "Pengiriman F&H.S" },
-  { id: "mbg", label: "Pengiriman MBG" },
-  { id: "belanja", label: "Pengiriman Belanja" },
+  { id: "fmcg", label: "FMCG" },
+  { id: "fhs", label: "FHS" },
+  { id: "antar_outlet", label: "Antar Outlet" },
+  { id: "mbg", label: "MBG" },
+  { id: "kemitraan", label: "Kemitraan" },
   { id: "lainnya", label: "Lainnya" },
 ];
 
@@ -90,6 +90,22 @@ export const FAILURE_REASONS = [
 export function failureReasonLabel(id) {
   const r = FAILURE_REASONS.find((f) => f.id === id);
   return r ? r.label : "Lainnya";
+}
+
+// Label tampilan utk field asli ERPNext Delivery Request.delivery_type (opsi: Sales | Sales
+// Invoice | Antar Outlet) -- dipakai di Detail Pesanan biar kurir tau pesanan ini dari Sales
+// Order, Sales Invoice, atau Antar Outlet.
+export function deliveryTypeLabel(type) {
+  switch (type) {
+    case "Sales":
+      return "Sales Order";
+    case "Sales Invoice":
+      return "Sales Invoice";
+    case "Antar Outlet":
+      return "Antar Outlet";
+    default:
+      return null;
+  }
 }
 
 // Status per pengiriman — disamakan PERSIS dengan field asli ERPNext

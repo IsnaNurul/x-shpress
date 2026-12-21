@@ -54,7 +54,7 @@ const HO_OUTLET_KODES = ["HO FASHION", "HO FMCG"];
 
 const DELIVERY_FIELDS = [
   "name", "creation", "modified", "outlet", "delivery_status", "driver", "vehicle_type", "vehicle",
-  "pickup_km", "end_km", "custom_consumer_apps",
+  "delivery_type", "pickup_km", "end_km", "custom_consumer_apps",
   "customer_name", "customer_category", "phone", "payment_method", "total_price",
   "address_street", "address_landmark", "rt_rw", "village", "district",
   "distance_normal", "distance_extra", "item_location_note",

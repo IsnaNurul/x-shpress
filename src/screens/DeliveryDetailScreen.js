@@ -8,7 +8,7 @@ import { Card, Badge } from "../components/ui";
 import Lightbox from "../components/Lightbox";
 import AppIcon from "../components/AppIcon";
 import { formatTimestamp, formatRupiah, waLink } from "../utils/format";
-import { statusLabel, statusKey, failureReasonLabel } from "../data/constants";
+import { statusLabel, statusKey, failureReasonLabel, deliveryTypeLabel } from "../data/constants";
 import { getMapsUrl } from "../api/mapDelivery";
 
 // Halaman ini sekarang READ-ONLY -- semua aksi (Mulai/Transit/Selesai/Gagal) dipindah ke Home,
@@ -52,6 +52,8 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   const helperDetail = item.needHelper
     ? [item.jumlahHelper ? `${item.jumlahHelper} orang` : null, item.namaHelper].filter(Boolean).join(" · ") || "Ya"
     : null;
+  const kendaraanDetail = [item.vehiclePlat, item.vehicleType].filter(Boolean).join(" · ") || null;
+  const tipePesananDetail = deliveryTypeLabel(item.deliveryType);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top"]}>
@@ -103,9 +105,11 @@ export default function DeliveryDetailScreen({ route, navigation }) {
             </View>
           ) : null}
           {item.noResi ? <DetailField label="ID Pengiriman" value={item.noResi} colors={colors} /> : null}
+          {tipePesananDetail ? <DetailField label="Tipe Pesanan" value={tipePesananDetail} colors={colors} /> : null}
           {item.outlet ? <DetailField label="Outlet Asal" value={outletName(item.outlet)} colors={colors} /> : null}
           <DetailField label="Penerima" value={item.penerima} colors={colors} />
           {item.customerCategory ? <DetailField label="Kategori Pelanggan" value={item.customerCategory} colors={colors} /> : null}
+          {kendaraanDetail ? <DetailField label="Kendaraan" value={kendaraanDetail} colors={colors} /> : null}
           {getMapsUrl(item) ? (
             <View style={{ marginBottom: 12 }}>
               <Text style={{ fontSize: 11, color: colors.textMuted, fontFamily: fontFamily.bold, letterSpacing: 0.3, marginBottom: 3 }}>

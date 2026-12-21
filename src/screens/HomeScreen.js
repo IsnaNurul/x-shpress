@@ -241,7 +241,7 @@ export default function HomeScreen({ navigation }) {
     () => recentDeliveries.filter((d) => !d.pickupAt && d.status !== "terkirim" && d.status !== "gagal"),
     [recentDeliveries]
   );
-  // Dipakai Selesai buat "Jenis Selesai" (Transit sendiri sudah nggak pakai field jenis lagi).
+  // Dipakai Selesai buat "Tipe Pengiriman" (Transit sendiri sudah nggak pakai field jenis lagi).
   const jenisOptions = useMemo(() => TRANSIT_TYPES.map((t) => ({ label: t.label, value: t.id })), []);
 
   function openTransit() {
@@ -314,7 +314,7 @@ export default function HomeScreen({ navigation }) {
   }
   async function saveSelesai() {
     if (!selesaiJenis) {
-      Alert.alert("Lengkapi data", "Jenis selesai wajib dipilih.");
+      Alert.alert("Lengkapi data", "Tipe pengiriman wajib dipilih.");
       return;
     }
     const kmNum = Number(selesaiKm);
@@ -800,11 +800,11 @@ export default function HomeScreen({ navigation }) {
       </BottomSheet>
 
       <BottomSheet visible={selesaiOpen} onClose={() => setSelesaiOpen(false)} title="Tandai Selesai">
-        <FieldLabel required>Jenis Selesai</FieldLabel>
+        <FieldLabel required>Tipe Pengiriman</FieldLabel>
         <SelectField
           value={selesaiJenis}
           options={jenisOptions}
-          placeholder="Pilih jenis selesai..."
+          placeholder="Pilih tipe pengiriman..."
           onChange={setSelesaiJenis}
         />
         {selesaiCandidates.length > 0 ? (

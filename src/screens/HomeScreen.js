@@ -502,7 +502,7 @@ export default function HomeScreen({ navigation }) {
 
           <View style={styles.heroProgressCard}>
             <View style={styles.heroProgressTop}>
-              <Text style={styles.heroProgressLabel}>Progress Hari Ini</Text>
+              <Text style={styles.heroProgressLabel}>Progress Pengiriman</Text>
               <Text style={styles.heroProgressLabel}>
                 {done}/{total} selesai
               </Text>
@@ -638,7 +638,7 @@ export default function HomeScreen({ navigation }) {
         )}
 
         <View style={styles.sectionHeadRow}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Statistik Hari Ini</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Statistik Pengiriman</Text>
         </View>
         <Text style={[styles.sectionSub, { color: colors.textMuted }]}>Ringkasan status semua pengiriman kamu</Text>
 
@@ -650,7 +650,7 @@ export default function HomeScreen({ navigation }) {
         </View>
 
         <View style={styles.sectionHeadRow}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Pengiriman Hari Ini</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Pengiriman</Text>
           {total > 0 ? (
             <TouchableOpacity
               onPress={() => navigation.getParent()?.navigate("Pengiriman")}
@@ -666,7 +666,7 @@ export default function HomeScreen({ navigation }) {
 
         {todays.length === 0 ? (
           <Card>
-            <Text style={[styles.emptyText, { color: colors.textMuted }]}>Belum ada pengiriman untuk hari ini.</Text>
+            <Text style={[styles.emptyText, { color: colors.textMuted }]}>Belum ada pengiriman.</Text>
           </Card>
         ) : (
           <View style={{ gap: 10 }}>

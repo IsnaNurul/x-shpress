@@ -13,7 +13,7 @@ import MultiSelectField from "../components/MultiSelectField";
 import Lightbox from "../components/Lightbox";
 import { showConfirmPopup } from "../components/ConfirmPopup";
 import AppIcon from "../components/AppIcon";
-import { formatDateLabel, formatTimeWIB, greetingWord, todayISO, shiftDateISO, deliveryPickLabel, deliveryPickSublabel, uid } from "../utils/format";
+import { formatDateLabel, formatTimeWIB, greetingWord, todayISO, dateToISO, deliveryPickLabel, deliveryPickSublabel, uid } from "../utils/format";
 import { captureLocationSilently } from "../utils/location";
 import { statusLabel, statusKey, statusIconSpec, TRANSIT_TYPES, transitTypeLabel } from "../data/constants";
 
@@ -83,15 +83,33 @@ export default function HomeScreen({ navigation }) {
   // bukan `deliveries` lagi. Digabung di sini biar Transit/Selesai tetap bisa milih pengiriman yg
   // belum di-"Kirim" dari tab Pesanan Tersedia, persis kayak sebelum dipisah.
   const allDeliveries = useMemo(() => [...deliveries, ...availableDeliveries], [deliveries, availableDeliveries]);
-  const todays = useMemo(() => allDeliveries.filter((d) => d.date === today), [allDeliveries, today]);
-  // Khusus kandidat pilihan Transit/Selesai -- dilebarin ke 3 hari terakhir (bukan literally
-  // "hari ini" kayak `todays` di atas yg emang buat statistik harian), biar pesanan yg dibuat
-  // admin beberapa hari lalu tapi BARU ditugaskan belakangan tetap bisa dipilih driver. Nggak
-  // mempengaruhi angka statistik "Hari Ini" di kartu atas, itu tetap literally hari ini.
-  const recentDeliveries = useMemo(() => {
-    const start = shiftDateISO(today, -2);
-    return allDeliveries.filter((d) => d.date >= start && d.date <= today);
+  // Bug 2026-12-30: sebelumnya difilter dari `d.date` (tanggal Delivery Request DIBUAT di ERP),
+  // bukan tanggal relevan buat kurir -- pesanan yg dibuat admin beberapa hari lalu tapi BARU
+  // di-assign/ditugaskan HARI INI (lihat set_driver_from_assignment di ERP) jadi nggak kehitung
+  // sama sekali di Statistik/Pengiriman Hari Ini walau nyata-nyata ada di tab Pengiriman.
+  // Sekarang: status yg masih aktif (Ditugaskan/Dalam Perjalanan) SELALU dihitung apapun tanggal
+  // dibuatnya -- tanggung jawab kurir sampai diselesaikan, nggak "kadaluwarsa" krn hari ganti.
+  // Terkirim/Gagal baru dihitung HARI INI kalau BENERAN diselesaikan hari ini (deliveredAt/
+  // failedAt dari ERP, bukan tanggal dokumennya dibuat).
+  const todays = useMemo(() => {
+    return allDeliveries.filter((d) => {
+      if (d.status === "ditugaskan" || d.status === "pending" || d.status === "dalam_perjalanan") return true;
+      if (d.status === "terkirim") return !!d.deliveredAt && dateToISO(new Date(d.deliveredAt)) === today;
+      // failedAt (ERP) nyaris selalu kosong (field belum ada di ERP) -- fallback ke modifiedAt
+      // (lihat catatan di mapDelivery.js), drpd nggak pernah kehitung sama sekali.
+      if (d.status === "gagal") {
+        const gagalAt = d.failedAt || d.modifiedAt;
+        return !!gagalAt && dateToISO(new Date(gagalAt)) === today;
+      }
+      return false;
+    });
   }, [allDeliveries, today]);
+  // Kandidat pilihan Transit/Selesai: semua pengiriman yg belum selesai, apapun tanggal
+  // dibuatnya -- alasan sama kayak `todays` di atas.
+  const recentDeliveries = useMemo(
+    () => allDeliveries.filter((d) => d.status !== "terkirim" && d.status !== "gagal"),
+    [allDeliveries]
+  );
   const total = todays.length;
   const ditugaskan = todays.filter((d) => d.status === "ditugaskan" || d.status === "pending").length;
   const dalamPerjalanan = todays.filter((d) => d.status === "dalam_perjalanan").length;

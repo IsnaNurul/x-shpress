@@ -47,6 +47,11 @@ export function mapErpToDelivery(doc) {
   return {
     id: doc.name,
     date: dateIso,
+    // Fallback buat nentuin "kapan gagal" di HomeScreen.js (statistik Hari Ini) -- failed_at
+    // belum ada di ERP (selalu null, lihat catatan di atas), jadi dipakai `modified` (field
+    // bawaan Frappe, selalu ada): krn "Gagal" status final yg biasanya diset sekali & nggak
+    // disentuh lagi, timestamp terakhir diubah itu kurang lebih = kapan ditandai gagal.
+    modifiedAt: toMillis(doc.modified) || null,
     penerima: doc.customer_name || "-",
     contactNumber: doc.phone || null,
     alamat: doc.address_street || "-",

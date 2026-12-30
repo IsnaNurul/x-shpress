@@ -495,33 +495,11 @@ export default function HomeScreen({ navigation }) {
             <ActivityIndicator size="small" color={colors.purple2} />
             <Text style={[styles.gateSub, { color: colors.textMuted, marginTop: 8 }]}>Memeriksa status hari ini...</Text>
           </View>
-        ) : !hasPengecekanToday && unsettledCodDeliveries.length > 0 ? (
-          <View style={[styles.gateCard, { backgroundColor: colors.card, borderColor: colors.orange }]}>
-            <View style={styles.gateHeadRow}>
-              <View style={[styles.gateIconCircle, { backgroundColor: colors.orangeSoft }]}>
-                <AppIcon name="cash-outline" size={22} color={colors.orange} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <View style={styles.gateTitleRow}>
-                  <Text style={[styles.gateTitle, { color: colors.text }]}>Uang COD Belum Disetor</Text>
-                  <View style={[styles.gateBadge, { backgroundColor: colors.orange }]}>
-                    <Text style={styles.gateBadgeText}>WAJIB</Text>
-                  </View>
-                </View>
-                <Text style={[styles.gateSub, { color: colors.textMuted }]}>
-                  Masih ada {unsettledCodDeliveries.length} pengiriman COD yang uangnya belum diserahkan.
-                  Pengecekan Kendaraan & aktivitas hari ini belum bisa dimulai sebelum diselesaikan.
-                </Text>
-              </View>
-            </View>
-            <PrimaryButton
-              title="Saya Sudah Menyerahkan Uang COD"
-              icon={{ name: "checkmark-done-outline" }}
-              onPress={settleCod}
-              style={{ backgroundColor: colors.orange, marginTop: 14 }}
-            />
-          </View>
         ) : !hasPengecekanToday ? (
+          // SOP: Pengecekan Kendaraan WAJIB tiap hari sebelum aktivitas APAPUN -- termasuk
+          // sebelum setor uang COD yg ketunda dari hari sebelumnya. Makanya gate ini dicek
+          // DULUAN, sebelum gate COD di bawah (urutan sebelumnya kebalik, COD nge-blok
+          // Pengecekan duluan -- nggak sesuai SOP).
           <View style={[styles.gateCard, { backgroundColor: colors.card, borderColor: colors.orange }]}>
             <View style={styles.gateHeadRow}>
               <View style={[styles.gateIconCircle, { backgroundColor: colors.orangeSoft }]}>
@@ -543,6 +521,32 @@ export default function HomeScreen({ navigation }) {
               title="Mulai Pengecekan"
               icon={{ name: "checkmark-done-outline" }}
               onPress={openPengecekan}
+              style={{ backgroundColor: colors.orange, marginTop: 14 }}
+            />
+          </View>
+        ) : unsettledCodDeliveries.length > 0 ? (
+          <View style={[styles.gateCard, { backgroundColor: colors.card, borderColor: colors.orange }]}>
+            <View style={styles.gateHeadRow}>
+              <View style={[styles.gateIconCircle, { backgroundColor: colors.orangeSoft }]}>
+                <AppIcon name="cash-outline" size={22} color={colors.orange} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={styles.gateTitleRow}>
+                  <Text style={[styles.gateTitle, { color: colors.text }]}>Uang COD Belum Disetor</Text>
+                  <View style={[styles.gateBadge, { backgroundColor: colors.orange }]}>
+                    <Text style={styles.gateBadgeText}>WAJIB</Text>
+                  </View>
+                </View>
+                <Text style={[styles.gateSub, { color: colors.textMuted }]}>
+                  Masih ada {unsettledCodDeliveries.length} pengiriman COD yang uangnya belum diserahkan.
+                  Aktivitas hari ini belum bisa dimulai sebelum diselesaikan.
+                </Text>
+              </View>
+            </View>
+            <PrimaryButton
+              title="Saya Sudah Menyerahkan Uang COD"
+              icon={{ name: "checkmark-done-outline" }}
+              onPress={settleCod}
               style={{ backgroundColor: colors.orange, marginTop: 14 }}
             />
           </View>

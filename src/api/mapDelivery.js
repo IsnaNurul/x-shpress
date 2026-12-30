@@ -69,10 +69,13 @@ export function mapErpToDelivery(doc) {
     customerCategory: doc.customer_category || null,
     paymentMethod: doc.payment_method || null,
     totalHarga: doc.total_price || null,
-    // Diisi admin kalau customer udah bayar sebagian di toko & sisanya aja yg di-COD-kan --
-    // kosong = semua emang dibayar COD (nominal yg harus ditagih = totalHarga, lihat
-    // DeliveryDetailScreen.js). Lihat patches/add_delivery_request_cod_amount_field.py.
-    codAmount: doc.cod_amount || null,
+    // Berlaku di SEMUA metode pembayaran (bukan cuma COD) -- biar kasus bayar sebagian (cash/
+    // transfer di toko, sisanya ditagih belakangan) jelas kelihatan apapun metodenya. `?? null`
+    // (bukan `|| null`) krn 0 itu nilai valid & berarti (udah lunas/belum ada yg dibayar sama
+    // sekali), beda dari "belum ke-migrate di server". Lihat
+    // patches/add_delivery_request_payment_fields.py.
+    amountPaid: doc.amount_paid ?? null,
+    remainingPayment: doc.remaining_payment ?? null,
     itemName: doc.product_purchased || null,
     qty: doc.product_qty || null,
     productPhoto: erpFileUrl(doc.product_photo),

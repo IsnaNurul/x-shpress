@@ -117,11 +117,12 @@ function isUnknownFieldError(err) {
 const DELIVERY_LOCATION_FIELDS = ["delivery_latitude", "delivery_longitude", "delivery_maps_link"];
 const DELIVERY_HELPER_FIELDS = ["need_helper", "jumlah_helper", "nama_helper"];
 const DELIVERY_COD_FIELDS = ["cod_settled"];
-// cod_amount (nominal COD kalau cuma sebagian) paling baru/paling belum tentu ke-migrate --
-// dilepas paling duluan, tapi cod_settled (gerbang COD) tetap diminta spt sebelumnya.
-const DELIVERY_COD_AMOUNT_FIELDS = ["cod_amount"];
+// amount_paid/remaining_payment (Total Dibayar & Sisa Pembayaran, semua metode pembayaran)
+// paling baru/paling belum tentu ke-migrate -- dilepas paling duluan, tapi cod_settled (gerbang
+// COD) tetap diminta spt sebelumnya.
+const DELIVERY_PAYMENT_FIELDS = ["amount_paid", "remaining_payment"];
 const DELIVERY_FIELD_FALLBACKS = [
-  [...DELIVERY_LOCATION_FIELDS, ...DELIVERY_HELPER_FIELDS, ...DELIVERY_COD_FIELDS, ...DELIVERY_COD_AMOUNT_FIELDS],
+  [...DELIVERY_LOCATION_FIELDS, ...DELIVERY_HELPER_FIELDS, ...DELIVERY_COD_FIELDS, ...DELIVERY_PAYMENT_FIELDS],
   [...DELIVERY_LOCATION_FIELDS, ...DELIVERY_HELPER_FIELDS, ...DELIVERY_COD_FIELDS],
   [...DELIVERY_LOCATION_FIELDS, ...DELIVERY_COD_FIELDS],
   [...DELIVERY_COD_FIELDS],

@@ -19,10 +19,13 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   const { id } = route.params;
   const item = useMemo(() => deliveries.find((d) => d.id === id), [deliveries, id]);
   const [lightboxUri, setLightboxUri] = useState(null);
-  // COD sebagian (customer udah bayar sebagian di toko, sisanya aja yg di-COD-kan) -- codAmount
-  // diisi admin cuma kalau beda dari totalHarga (lihat mapDelivery.js). Kosong/sama = full COD.
-  const isPartialCod = item && item.paymentMethod === "COD" && item.codAmount && item.codAmount !== item.totalHarga;
-  const codToCollect = item ? item.codAmount || item.totalHarga : null;
+  // Total Dibayar & Sisa Pembayaran -- berlaku di SEMUA metode pembayaran, bukan cuma COD, biar
+  // kasus bayar sebagian (cash/transfer di toko, sisanya ditagih belakangan) jelas apapun
+  // metodenya. Fallback kalau server belum di-migrate (amountPaid/remainingPayment null): asumsi
+  // sama kayak backfill di ERP -- "Transfer" dianggap udah lunas, selain itu dianggap belum
+  // dibayar sama sekali (lihat patches/add_delivery_request_payment_fields.py).
+  const amountPaid = item ? item.amountPaid ?? (item.paymentMethod === "Transfer" ? item.totalHarga || 0 : 0) : null;
+  const remainingPayment = item ? item.remainingPayment ?? (item.paymentMethod === "Transfer" ? 0 : item.totalHarga || 0) : null;
 
   if (!item) {
     return (
@@ -101,19 +104,25 @@ export default function DeliveryDetailScreen({ route, navigation }) {
                   {item.paymentMethod === "COD" ? "Bayar di Tempat (COD)" : `Sudah Dibayar · ${item.paymentMethod}`}
                 </Text>
               </View>
-              {isPartialCod ? (
-                <>
-                  <Text style={{ fontFamily: fontFamily.medium, fontSize: 12.5, color: colors.textMuted, marginTop: 6 }}>
-                    Total Harga Produk: {formatRupiah(item.totalHarga)} (sebagian sudah dibayar)
+              {item.totalHarga ? (
+                <View style={{ marginTop: 8, gap: 2 }}>
+                  <Text style={{ fontFamily: fontFamily.medium, fontSize: 12.5, color: colors.textMuted }}>
+                    Total Harga Produk: {formatRupiah(item.totalHarga)}
                   </Text>
-                  <Text style={{ fontFamily: fontFamily.extraBold, fontSize: 18, color: colors.orange, marginTop: 2 }}>
-                    COD yang Harus Ditagih: {formatRupiah(codToCollect)}
+                  <Text style={{ fontFamily: fontFamily.medium, fontSize: 12.5, color: colors.textMuted }}>
+                    Total Dibayar: {formatRupiah(amountPaid)}
                   </Text>
-                </>
-              ) : item.totalHarga ? (
-                <Text style={{ fontFamily: fontFamily.extraBold, fontSize: 18, color: colors.text, marginTop: 6 }}>
-                  {formatRupiah(item.totalHarga)}
-                </Text>
+                  <Text
+                    style={{
+                      fontFamily: fontFamily.extraBold,
+                      fontSize: 18,
+                      color: remainingPayment > 0 ? colors.orange : colors.green,
+                      marginTop: 2,
+                    }}
+                  >
+                    Sisa Pembayaran: {formatRupiah(remainingPayment)}
+                  </Text>
+                </View>
               ) : null}
             </View>
           ) : null}

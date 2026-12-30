@@ -41,7 +41,9 @@ export default function HomeScreen({ navigation }) {
     refreshActivities,
     outlets,
     outletName,
+    refreshOutlets,
     vehicles,
+    refreshVehicles,
     addPengecekan,
     todaysKendaraan,
     refreshTodaysKendaraan,
@@ -73,6 +75,13 @@ export default function HomeScreen({ navigation }) {
       refreshActivities();
       refreshAvailableDeliveries();
       refreshTodaysKendaraan().finally(() => setKendaraanChecked(true));
+      // Outlet/Kendaraan sebelumnya CUMA di-fetch sekali pas login (lihat refreshOutlets/
+      // refreshVehicles di AppContext.js) -- kalau fetch pertama itu gagal (mis. sinyal jelek
+      // pas baru login), pilihan "Outlet Asal"/"Kendaraan" di Mulai & Transit jadi kosong
+      // SELAMANYA sepanjang sesi, krn nggak pernah dicoba ulang. Direfresh juga tiap Home
+      // difokus (persis kayak data lain di atas) biar otomatis coba lagi kalau sempat kosong.
+      refreshOutlets();
+      refreshVehicles();
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
   );

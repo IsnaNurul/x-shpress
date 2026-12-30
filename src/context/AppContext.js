@@ -4,7 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { showStatusPopup } from "../components/StatusPopup";
 import { showConfirmPopup } from "../components/ConfirmPopup";
 import { STORAGE_KEYS, loadJSON, saveJSON, defaultProfile } from "../data/storage";
-import { todayISO, uid, pad } from "../utils/format";
+import { todayISO, uid } from "../utils/format";
 import {
   erpGetList,
   erpUpdateDoc,
@@ -45,16 +45,6 @@ function nameFromEmail(email) {
     .filter(Boolean)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(" ");
-}
-
-// String datetime format ERP ("YYYY-MM-DD HH:MM:SS", jam lokal HP -- cocok dgn `creation` yg
-// dibalikin API, lihat catatan di createDriverLogOnErp) utk N menit yg lalu dari sekarang.
-function datetimeMinutesAgo(minutes) {
-  const d = new Date(Date.now() - minutes * 60000);
-  return (
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
-    `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-  );
 }
 
 // Outlet yg nggak dicentang "Tampilkan di website" di ERP (jadi normalnya kesembunyi dari
@@ -763,6 +753,10 @@ export function AppProvider({ children }) {
       driverLogSyncCountRef.current += 1;
       try {
         const dp = payload.docFields;
+        // Dibatasi ke log_date yg sama (bukan jendela waktu kayak "30 menit terakhir") --
+        // entry yg nyangkut "Menunggu dikirim" bisa aja baru kecoba kirim ulang lama SETELAH
+        // dokumennya sebenarnya udah kebuat di ERP (mis. nyangkut dari kemarin, baru kecoba
+        // lagi pas buka app/update app hari ini), jadi jendela waktu pendek bisa kelewatan.
         const existing = await erpGetList("Driver Log", {
           fields: ["name", "custom_foto"],
           filters: [
@@ -770,7 +764,6 @@ export function AppProvider({ children }) {
             ["log_date", "=", dp.log_date],
             ["status", "=", dp.status],
             ["km", "=", dp.km],
-            ["creation", ">", datetimeMinutesAgo(30)],
           ],
           limit: 1,
           orderBy: "creation desc",

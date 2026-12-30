@@ -4,7 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { showStatusPopup } from "../components/StatusPopup";
 import { showConfirmPopup } from "../components/ConfirmPopup";
 import { STORAGE_KEYS, loadJSON, saveJSON, defaultProfile } from "../data/storage";
-import { todayISO, uid } from "../utils/format";
+import { todayISO, uid, pad } from "../utils/format";
 import {
   erpGetList,
   erpUpdateDoc,
@@ -45,6 +45,16 @@ function nameFromEmail(email) {
     .filter(Boolean)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(" ");
+}
+
+// String datetime format ERP ("YYYY-MM-DD HH:MM:SS", jam lokal HP -- cocok dgn `creation` yg
+// dibalikin API, lihat catatan di createDriverLogOnErp) utk N menit yg lalu dari sekarang.
+function datetimeMinutesAgo(minutes) {
+  const d = new Date(Date.now() - minutes * 60000);
+  return (
+    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
+    `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  );
 }
 
 // Outlet yg nggak dicentang "Tampilkan di website" di ERP (jadi normalnya kesembunyi dari
@@ -740,18 +750,50 @@ export function AppProvider({ children }) {
   // kapan harus coba lagi nanti (gagal krn sinyal) vs berhenti (ditolak server).
   // ALL-OR-NOTHING: kalau fotonya gagal diupload, dokumen yg SUDAH terlanjur dibuat di ERP
   // langsung dihapus lagi (rollback) biar nggak ada baris log cacat/tanpa foto yg nyangkut di ERP.
+  //
+  // ANTI-DOBEL (bug 2026-12-30, kasus Abdul Gopar): kalau create ATAU upload foto di percobaan
+  // SEBELUMNYA sebenarnya sudah sukses di server tapi balasannya nggak sempat nyampe balik ke HP
+  // (sinyal putus pas nunggu respons) -- percobaan ini dianggap "gagal" & diulang dari NOL, padahal
+  // dokumennya udah ada. SEBELUM bikin dokumen baru, dicek dulu ke ERP apa sudah ada Driver Log
+  // dgn kurir+tanggal+status+KM yg SAMA PERSIS dalam 30 menit terakhir (KM odometer praktis
+  // mustahil kebetulan sama utk 2 aksi BEDA dari kurir yg sama) -- kalau ketemu, dipakai lagi
+  // dokumen itu (lanjut upload foto kalau belum ada), BUKAN bikin baru.
   const createDriverLogOnErp = useCallback(
     async (payload) => {
       driverLogSyncCountRef.current += 1;
       try {
-        const doc = await erpCreateDoc("Driver Log", payload.docFields);
-        if (!doc) throw new ERPNextError("ERP tidak mengembalikan dokumen Driver Log.");
-        if (payload.photo) {
+        const dp = payload.docFields;
+        const existing = await erpGetList("Driver Log", {
+          fields: ["name", "custom_foto"],
+          filters: [
+            ["courier", "=", dp.courier],
+            ["log_date", "=", dp.log_date],
+            ["status", "=", dp.status],
+            ["km", "=", dp.km],
+            ["creation", ">", datetimeMinutesAgo(30)],
+          ],
+          limit: 1,
+          orderBy: "creation desc",
+        }).catch(() => []); // gagal ngecek (mis. lagi offline) -- lanjut anggap belum ada, drpd nyangkut
+        const dipakaiUlang = existing[0] || null;
+
+        let doc = dipakaiUlang;
+        if (!doc) {
+          doc = await erpCreateDoc("Driver Log", dp);
+          if (!doc) throw new ERPNextError("ERP tidak mengembalikan dokumen Driver Log.");
+        }
+        if (payload.photo && !(dipakaiUlang && dipakaiUlang.custom_foto)) {
           try {
             await erpUploadFile({ doctype: "Driver Log", docname: doc.name, fieldname: "custom_foto", fileUri: payload.photo });
           } catch (err) {
-            console.error("Gagal upload foto Driver Log ke ERP, rollback dokumen:", err);
-            await erpDeleteDoc("Driver Log", doc.name).catch((delErr) => console.error("Gagal rollback Driver Log:", delErr));
+            // Dokumen yg dipakai di sini BARU dibikin sendiri di percobaan ini (bukan hasil
+            // ketemu punya percobaan lama) -- aman di-rollback. Dokumen LAMA (hasil `dipakaiUlang`)
+            // sengaja TIDAK dihapus di sini walau fotonya gagal lagi -- biar nggak ilang data yg
+            // sudah ada, tinggal dicoba upload fotonya lagi di percobaan berikutnya.
+            if (!dipakaiUlang) {
+              console.error("Gagal upload foto Driver Log ke ERP, rollback dokumen:", err);
+              await erpDeleteDoc("Driver Log", doc.name).catch((delErr) => console.error("Gagal rollback Driver Log:", delErr));
+            }
             throw err;
           }
         }

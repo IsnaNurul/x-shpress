@@ -67,7 +67,11 @@ export default function DriverLogScreen() {
       { label: "Waktu", value: `${formatDateShort(detailItem.date)}, ${formatTimeWIB(detailItem.createdAt)}` },
       detailItem.km != null ? { label: "KM", value: String(detailItem.km) } : null,
       detailItem.kendaraan ? { label: "Kendaraan", value: vehicleLabel(detailItem.kendaraan) } : null,
-      detailItem.outlet ? { label: "Outlet", value: outletName(detailItem.outlet) } : null,
+      detailItem.outlet
+        ? { label: "Outlet", value: outletName(detailItem.outlet) }
+        : detailItem.outletLainnya
+        ? { label: "Outlet", value: detailItem.outletLainnya }
+        : null,
       detailItem.jenisPengiriman ? { label: "Jenis Pengiriman", value: detailItem.jenisPengiriman } : null,
       detailItem.deliveryIds && detailItem.deliveryIds.length > 0
         ? { label: "ID Pengiriman", value: detailItem.deliveryIds.join(", ") }

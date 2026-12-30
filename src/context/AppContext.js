@@ -799,7 +799,7 @@ export function AppProvider({ children }) {
   );
 
   const addDriverLogEntry = useCallback(
-    ({ tipe, km, outlet, photo, deliveryIds, catatan, kendaraan, latitude, longitude, alamatLokasi, jenisPengiriman }) => {
+    ({ tipe, km, outlet, outletLainnya, photo, deliveryIds, catatan, kendaraan, latitude, longitude, alamatLokasi, jenisPengiriman }) => {
       const localId = uid();
       const effectiveKendaraan = kendaraan || todaysKendaraan;
       // Driver bisa ganti kendaraan di aksi manapun (beda dari yg dipilih pas Pengecekan/aksi
@@ -811,6 +811,9 @@ export function AppProvider({ children }) {
         tipe, // "mulai" | "transit" | "selesai" | "selesai_hari" (semua non-mulai/transit disync ke ERP sbg "Selesai")
         km: km ?? null,
         outlet: outlet || null,
+        // Dipilih kurir sendiri lewat opsi "Lainnya" di dropdown outlet (lokasi belum/nggak ada
+        // di master data Outlet) -- `outlet` dikosongin, nama ketikan manual disimpan di sini.
+        outletLainnya: outletLainnya || null,
         photo: photo || null,
         deliveryIds: deliveryIds || [],
         kendaraan: effectiveKendaraan || null,
@@ -835,6 +838,7 @@ export function AppProvider({ children }) {
           courier_name: profile.nama,
           log_date: entry.date,
           outlet: entry.outlet,
+          outlet_lainnya: entry.outletLainnya,
           km: entry.km,
           status: statusErp,
           notes: entry.catatan,
@@ -865,11 +869,12 @@ export function AppProvider({ children }) {
 
   // Aksi "Mulai" -- 1x di awal hari, KM awal + outlet asal. Tidak terikat ke pengiriman tertentu.
   const startDay = useCallback(
-    (km, outlet, photo, kendaraan, location) => {
+    (km, outlet, photo, kendaraan, location, outletLainnya) => {
       addDriverLogEntry({
         tipe: "mulai",
         km,
         outlet,
+        outletLainnya,
         photo,
         kendaraan,
         latitude: location?.latitude,
@@ -906,7 +911,7 @@ export function AppProvider({ children }) {
   // "Dalam Perjalanan" (gak ada lagi langkah "Berangkat" terpisah). `ids` dikirim ke ERP sbg
   // field `id_pengiriman` sendiri (bukan digabung ke teks notes lagi).
   const transitPickup = useCallback(
-    (ids, { km, outlet, photo, deskripsi, kendaraan, location }) => {
+    (ids, { km, outlet, outletLainnya, photo, deskripsi, kendaraan, location }) => {
       applyDeliveryPatch(ids, (d) => ({
         ...d,
         pickupAt: Date.now(),
@@ -922,6 +927,7 @@ export function AppProvider({ children }) {
         tipe: "transit",
         km,
         outlet,
+        outletLainnya,
         photo,
         deliveryIds: ids,
         kendaraan,
@@ -999,33 +1005,45 @@ export function AppProvider({ children }) {
       const baseFields = ["name", "log_date", "outlet", "km", "status", "notes", "custom_foto", "creation", "vehicle"];
       const locationFields = ["latitude", "longitude", "alamat_lokasi"];
       const deliveryFields = ["jenis_pengiriman", "id_pengiriman"];
+      const outletLainnyaFields = ["outlet_lainnya"];
       let rows;
       try {
         rows = await erpGetList("Driver Log", {
           filters: [["courier", "=", profile.idKurir]],
-          fields: [...baseFields, ...locationFields, ...deliveryFields],
+          fields: [...baseFields, ...locationFields, ...deliveryFields, ...outletLainnyaFields],
           limit: 500,
           orderBy: "creation desc",
         });
       } catch (err) {
         if (!isUnknownFieldError(err)) throw err;
-        // Salah satu/semua Custom Field lokasi atau jenis_pengiriman/id_pengiriman belum di-migrate
-        // di server ERP -- coba lagi tanpa field tambahan, field itu kosong sementara di layar.
+        // Custom Field outlet_lainnya blm di-migrate di server ERP -- coba lagi tanpa itu dulu.
         try {
           rows = await erpGetList("Driver Log", {
             filters: [["courier", "=", profile.idKurir]],
-            fields: [...baseFields, ...locationFields],
+            fields: [...baseFields, ...locationFields, ...deliveryFields],
             limit: 500,
             orderBy: "creation desc",
           });
         } catch (err2) {
           if (!isUnknownFieldError(err2)) throw err2;
-          rows = await erpGetList("Driver Log", {
-            filters: [["courier", "=", profile.idKurir]],
-            fields: baseFields,
-            limit: 500,
-            orderBy: "creation desc",
-          });
+          // Salah satu/semua Custom Field lokasi atau jenis_pengiriman/id_pengiriman belum di-migrate
+          // di server ERP -- coba lagi tanpa field tambahan, field itu kosong sementara di layar.
+          try {
+            rows = await erpGetList("Driver Log", {
+              filters: [["courier", "=", profile.idKurir]],
+              fields: [...baseFields, ...locationFields],
+              limit: 500,
+              orderBy: "creation desc",
+            });
+          } catch (err3) {
+            if (!isUnknownFieldError(err3)) throw err3;
+            rows = await erpGetList("Driver Log", {
+              filters: [["courier", "=", profile.idKurir]],
+              fields: baseFields,
+              limit: 500,
+              orderBy: "creation desc",
+            });
+          }
         }
       }
       const erpNames = new Set(rows.map((r) => r.name));

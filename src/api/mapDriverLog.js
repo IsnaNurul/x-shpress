@@ -26,6 +26,7 @@ export function mapErpToDriverLogEntry(doc) {
     tipe,
     km: doc.km ?? null,
     outlet: doc.outlet || null,
+    outletLainnya: doc.outlet_lainnya || null,
     photo: erpFileUrl(doc.custom_foto),
     deliveryIds: doc.id_pengiriman ? doc.id_pengiriman.split(",").map((s) => s.trim()).filter(Boolean) : [],
     kendaraan: doc.vehicle || null,

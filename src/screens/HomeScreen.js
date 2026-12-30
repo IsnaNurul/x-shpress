@@ -20,6 +20,11 @@ import { statusLabel, statusKey, statusIconSpec, TRANSIT_TYPES, transitTypeLabel
 // Checklist default pengecekan kendaraan -- driver bisa tambah item lain sendiri di form-nya.
 const DEFAULT_PENGECEKAN_CHECKLIST = ["Oli", "Ban", "Radiator", "Kebersihan"];
 
+// Value khusus di dropdown Outlet Asal/Transit buat opsi "Lainnya" (lokasi belum/nggak ada di
+// master data Outlet) -- begitu dipilih, field `outlet` dikirim kosong & nama ketikan manual
+// dikirim di field terpisah `outlet_lainnya` (lihat addDriverLogEntry di AppContext.js).
+const OUTLET_LAINNYA = "__LAINNYA__";
+
 export default function HomeScreen({ navigation }) {
   const { colors } = useAppTheme();
   const {
@@ -98,7 +103,7 @@ export default function HomeScreen({ navigation }) {
   // Seluruh master data outlet aktif dari ERP (bukan cuma yg kebetulan ada di pengiriman hari
   // ini) -- value tetap kode outlet (itu yg disimpan di ERP), label-nya nama outlet yg sebenarnya.
   const outletOptions = useMemo(
-    () => outlets.map((o) => ({ label: o.nama || o.kode, value: o.kode })),
+    () => [...outlets.map((o) => ({ label: o.nama || o.kode, value: o.kode })), { label: "Lainnya (ketik sendiri)", value: OUTLET_LAINNYA }],
     [outlets]
   );
 
@@ -188,6 +193,7 @@ export default function HomeScreen({ navigation }) {
   const [mulaiOpen, setMulaiOpen] = useState(false);
   const [mulaiKm, setMulaiKm] = useState("");
   const [mulaiOutlet, setMulaiOutlet] = useState("");
+  const [mulaiOutletLainnya, setMulaiOutletLainnya] = useState("");
   const [mulaiKendaraan, setMulaiKendaraan] = useState("");
   const [mulaiPhoto, setMulaiPhoto] = useState(null);
   const [mulaiSubmitting, setMulaiSubmitting] = useState(false);
@@ -195,6 +201,7 @@ export default function HomeScreen({ navigation }) {
   function openMulai() {
     setMulaiKm("");
     setMulaiOutlet("");
+    setMulaiOutletLainnya("");
     setMulaiKendaraan(todaysKendaraan || "");
     setMulaiPhoto(null);
     setMulaiOpen(true);
@@ -209,6 +216,10 @@ export default function HomeScreen({ navigation }) {
       Alert.alert("Lengkapi data", "Outlet asal wajib dipilih.");
       return;
     }
+    if (mulaiOutlet === OUTLET_LAINNYA && !mulaiOutletLainnya.trim()) {
+      Alert.alert("Lengkapi data", "Nama outlet/lokasi wajib diisi.");
+      return;
+    }
     if (!mulaiKendaraan) {
       Alert.alert("Lengkapi data", "Kendaraan wajib dipilih.");
       return;
@@ -219,7 +230,8 @@ export default function HomeScreen({ navigation }) {
     }
     setMulaiSubmitting(true);
     const location = await captureLocationSilently();
-    startDay(kmNum, mulaiOutlet, mulaiPhoto, mulaiKendaraan, location);
+    const isLainnya = mulaiOutlet === OUTLET_LAINNYA;
+    startDay(kmNum, isLainnya ? null : mulaiOutlet, mulaiPhoto, mulaiKendaraan, location, isLainnya ? mulaiOutletLainnya.trim() : null);
     setMulaiSubmitting(false);
     setMulaiOpen(false);
   }
@@ -227,6 +239,7 @@ export default function HomeScreen({ navigation }) {
   // ===== Transit (ambil barang) =====
   const [transitOpen, setTransitOpen] = useState(false);
   const [transitOutlet, setTransitOutlet] = useState("");
+  const [transitOutletLainnya, setTransitOutletLainnya] = useState("");
   const [transitSelected, setTransitSelected] = useState([]);
   const [transitKm, setTransitKm] = useState("");
   const [transitKendaraan, setTransitKendaraan] = useState("");
@@ -246,6 +259,7 @@ export default function HomeScreen({ navigation }) {
 
   function openTransit() {
     setTransitOutlet("");
+    setTransitOutletLainnya("");
     setTransitSelected([]);
     setTransitKm("");
     setTransitKendaraan(todaysKendaraan || "");
@@ -256,6 +270,10 @@ export default function HomeScreen({ navigation }) {
   async function saveTransit() {
     if (!transitOutlet) {
       Alert.alert("Lengkapi data", "Pilih outlet dulu.");
+      return;
+    }
+    if (transitOutlet === OUTLET_LAINNYA && !transitOutletLainnya.trim()) {
+      Alert.alert("Lengkapi data", "Nama outlet/lokasi wajib diisi.");
       return;
     }
     const kmNum = Number(transitKm);
@@ -273,9 +291,11 @@ export default function HomeScreen({ navigation }) {
     }
     setTransitSubmitting(true);
     const location = await captureLocationSilently();
+    const isLainnya = transitOutlet === OUTLET_LAINNYA;
     transitPickup(transitSelected, {
       km: kmNum,
-      outlet: transitOutlet,
+      outlet: isLainnya ? null : transitOutlet,
+      outletLainnya: isLainnya ? transitOutletLainnya.trim() : null,
       photo: transitPhoto,
       deskripsi: transitDeskripsi.trim(),
       kendaraan: transitKendaraan,
@@ -558,7 +578,7 @@ export default function HomeScreen({ navigation }) {
               <View style={{ flex: 1 }}>
                 <Text style={[styles.mulaiHeadTitle, { color: colors.text }]}>Trip Dimulai</Text>
                 <Text style={[styles.mulaiHeadSub, { color: colors.textMuted }]} numberOfLines={1}>
-                  KM {mulaiEntry.km} · {outletName(mulaiEntry.outlet)} · {formatTimeWIB(mulaiEntry.createdAt)}
+                  KM {mulaiEntry.km} · {mulaiEntry.outlet ? outletName(mulaiEntry.outlet) : mulaiEntry.outletLainnya || "-"} · {formatTimeWIB(mulaiEntry.createdAt)}
                 </Text>
               </View>
             </View>
@@ -718,6 +738,14 @@ export default function HomeScreen({ navigation }) {
         <TextField value={mulaiKm} onChangeText={setMulaiKm} keyboardType="numeric" placeholder="Contoh: 12500" />
         <FieldLabel required>Outlet Asal</FieldLabel>
         <SelectField value={mulaiOutlet} options={outletOptions} placeholder="Pilih outlet..." onChange={setMulaiOutlet} />
+        {mulaiOutlet === OUTLET_LAINNYA ? (
+          <TextField
+            value={mulaiOutletLainnya}
+            onChangeText={setMulaiOutletLainnya}
+            placeholder="Ketik nama outlet/lokasi"
+            style={{ marginTop: 8 }}
+          />
+        ) : null}
         <FieldLabel required>Kendaraan</FieldLabel>
         <SelectField value={mulaiKendaraan} options={vehicleOptions} placeholder="Pilih kendaraan..." onChange={setMulaiKendaraan} />
         <FieldLabel required>Foto Kendaraan/Odometer</FieldLabel>
@@ -757,6 +785,14 @@ export default function HomeScreen({ navigation }) {
       <BottomSheet visible={transitOpen} onClose={() => setTransitOpen(false)} title="Transit — Ambil Barang">
         <FieldLabel required>Outlet</FieldLabel>
         <SelectField value={transitOutlet} options={outletOptions} placeholder="Pilih outlet..." onChange={setTransitOutlet} />
+        {transitOutlet === OUTLET_LAINNYA ? (
+          <TextField
+            value={transitOutletLainnya}
+            onChangeText={setTransitOutletLainnya}
+            placeholder="Ketik nama outlet/lokasi"
+            style={{ marginTop: 8 }}
+          />
+        ) : null}
         <FieldLabel>Pengiriman yang Diambil (opsional)</FieldLabel>
         {transitCandidates.length === 0 ? (
           <Text style={{ color: colors.textMuted, fontSize: 12.5, marginTop: 4 }}>

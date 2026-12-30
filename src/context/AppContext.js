@@ -134,6 +134,19 @@ const DELIVERY_FIELD_FALLBACKS = [
   [...DELIVERY_COD_FIELDS],
   [],
 ];
+// DELIVERY_PAYMENT_FIELDS (lewat JOIN ke Sales Invoice) bikin kolom standar Frappe (creation,
+// modified, dst) jadi ADA DI DUA TABEL (Delivery Request & Sales Invoice) -- order_by yg nyebut
+// kolom itu TANPA nama tabel (mis. "creation desc") jadi ambigu & bikin SQL error (DICOBA
+// LANGSUNG ke ERP: "Column 'creation' in ORDER BY is ambiguous"). Ditambah ini nggak
+// ketangkep isUnknownFieldError (errornya beda, bukan "field not permitted in query"), jadi
+// kalau nggak di-qualify, seluruh fetch Delivery Request bisa gagal total pas DELIVERY_PAYMENT_
+// FIELDS aktif. Qualify kolom standar itu ke tabel "Delivery Request" sendiri -- aman dipakai
+// baik pas JOIN-nya ada maupun nggak (fallback tier bawah).
+const AMBIGUOUS_ORDER_BY_COLUMN = /^(name|creation|modified|modified_by|owner|docstatus|idx)(\s|$)/i;
+function qualifyDeliveryRequestOrderBy(orderBy) {
+  if (!orderBy) return orderBy;
+  return orderBy.replace(AMBIGUOUS_ORDER_BY_COLUMN, "`tabDelivery Request`.$1$2");
+}
 async function fetchDeliveryRequests({ filters, limit, orderBy }) {
   let lastErr;
   for (const extraFields of DELIVERY_FIELD_FALLBACKS) {
@@ -142,7 +155,7 @@ async function fetchDeliveryRequests({ filters, limit, orderBy }) {
         fields: [...DELIVERY_FIELDS, ...extraFields],
         filters,
         limit,
-        orderBy,
+        orderBy: qualifyDeliveryRequestOrderBy(orderBy),
       });
     } catch (err) {
       if (!isUnknownFieldError(err)) throw err;

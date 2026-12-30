@@ -19,6 +19,10 @@ export default function DeliveryDetailScreen({ route, navigation }) {
   const { id } = route.params;
   const item = useMemo(() => deliveries.find((d) => d.id === id), [deliveries, id]);
   const [lightboxUri, setLightboxUri] = useState(null);
+  // COD sebagian (customer udah bayar sebagian di toko, sisanya aja yg di-COD-kan) -- codAmount
+  // diisi admin cuma kalau beda dari totalHarga (lihat mapDelivery.js). Kosong/sama = full COD.
+  const isPartialCod = item && item.paymentMethod === "COD" && item.codAmount && item.codAmount !== item.totalHarga;
+  const codToCollect = item ? item.codAmount || item.totalHarga : null;
 
   if (!item) {
     return (
@@ -97,7 +101,16 @@ export default function DeliveryDetailScreen({ route, navigation }) {
                   {item.paymentMethod === "COD" ? "Bayar di Tempat (COD)" : `Sudah Dibayar · ${item.paymentMethod}`}
                 </Text>
               </View>
-              {item.totalHarga ? (
+              {isPartialCod ? (
+                <>
+                  <Text style={{ fontFamily: fontFamily.medium, fontSize: 12.5, color: colors.textMuted, marginTop: 6 }}>
+                    Total Harga Produk: {formatRupiah(item.totalHarga)} (sebagian sudah dibayar)
+                  </Text>
+                  <Text style={{ fontFamily: fontFamily.extraBold, fontSize: 18, color: colors.orange, marginTop: 2 }}>
+                    COD yang Harus Ditagih: {formatRupiah(codToCollect)}
+                  </Text>
+                </>
+              ) : item.totalHarga ? (
                 <Text style={{ fontFamily: fontFamily.extraBold, fontSize: 18, color: colors.text, marginTop: 6 }}>
                   {formatRupiah(item.totalHarga)}
                 </Text>

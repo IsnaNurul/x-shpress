@@ -69,6 +69,10 @@ export function mapErpToDelivery(doc) {
     customerCategory: doc.customer_category || null,
     paymentMethod: doc.payment_method || null,
     totalHarga: doc.total_price || null,
+    // Diisi admin kalau customer udah bayar sebagian di toko & sisanya aja yg di-COD-kan --
+    // kosong = semua emang dibayar COD (nominal yg harus ditagih = totalHarga, lihat
+    // DeliveryDetailScreen.js). Lihat patches/add_delivery_request_cod_amount_field.py.
+    codAmount: doc.cod_amount || null,
     itemName: doc.product_purchased || null,
     qty: doc.product_qty || null,
     productPhoto: erpFileUrl(doc.product_photo),

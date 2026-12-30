@@ -117,10 +117,16 @@ function isUnknownFieldError(err) {
 const DELIVERY_LOCATION_FIELDS = ["delivery_latitude", "delivery_longitude", "delivery_maps_link"];
 const DELIVERY_HELPER_FIELDS = ["need_helper", "jumlah_helper", "nama_helper"];
 const DELIVERY_COD_FIELDS = ["cod_settled"];
-// amount_paid/remaining_payment (Total Dibayar & Sisa Pembayaran, semua metode pembayaran)
-// paling baru/paling belum tentu ke-migrate -- dilepas paling duluan, tapi cod_settled (gerbang
-// COD) tetap diminta spt sebelumnya.
-const DELIVERY_PAYMENT_FIELDS = ["amount_paid", "remaining_payment"];
+// Total Dibayar & Sisa Pembayaran BUKAN field di Delivery Request -- dibaca langsung dari Sales
+// Invoice yg ditautkan (field sales_invoice) lewat JOIN field Frappe ("link.field as alias"),
+// krn outlet udah nyatet pembayaran sebagian lewat Piutang pas bikin invoice & ERPNext sendiri
+// yg ngitung sisanya (paid_amount/outstanding_amount) -- nggak perlu digandakan di sini. Paling
+// baru/paling belum tentu ke-migrate kalau server lama belum punya field sales_invoice -- dilepas
+// paling duluan, tapi cod_settled (gerbang COD) tetap diminta spt sebelumnya.
+const DELIVERY_PAYMENT_FIELDS = [
+  "sales_invoice.paid_amount as amount_paid",
+  "sales_invoice.outstanding_amount as remaining_payment",
+];
 const DELIVERY_FIELD_FALLBACKS = [
   [...DELIVERY_LOCATION_FIELDS, ...DELIVERY_HELPER_FIELDS, ...DELIVERY_COD_FIELDS, ...DELIVERY_PAYMENT_FIELDS],
   [...DELIVERY_LOCATION_FIELDS, ...DELIVERY_HELPER_FIELDS, ...DELIVERY_COD_FIELDS],

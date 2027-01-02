@@ -53,6 +53,11 @@ export function mapErpToDelivery(doc) {
     // disentuh lagi, timestamp terakhir diubah itu kurang lebih = kapan ditandai gagal.
     modifiedAt: toMillis(doc.modified) || null,
     penerima: doc.customer_name || "-",
+    // Nama orang yang BENERAN nerima barangnya di alamat (diisi outlet pas bikin pengiriman) --
+    // beda dari `penerima` di atas yg otomatis ikut nama member/customer Sales Order/Invoice,
+    // kadang beda kalau yg nerima tetangga/keluarga (lihat patches/add_delivery_request_nama_penerima_field.py).
+    // Kosong utk Antar Outlet (nggak wajib/nggak relevan).
+    namaPenerima: doc.nama_penerima || null,
     contactNumber: doc.phone || null,
     alamat: doc.address_street || "-",
     landmark: doc.address_landmark || null,

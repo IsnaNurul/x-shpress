@@ -129,7 +129,8 @@ export default function DeliveryDetailScreen({ route, navigation }) {
           {item.noResi ? <DetailField label="ID Pengiriman" value={item.noResi} colors={colors} /> : null}
           {tipePesananDetail ? <DetailField label="Tipe Pesanan" value={tipePesananDetail} colors={colors} /> : null}
           {item.outlet ? <DetailField label="Outlet Asal" value={outletName(item.outlet)} colors={colors} /> : null}
-          <DetailField label="Penerima" value={item.penerima} colors={colors} />
+          <DetailField label="Nama Pelanggan" value={item.penerima} colors={colors} />
+          {item.namaPenerima ? <DetailField label="Nama Penerima" value={item.namaPenerima} colors={colors} /> : null}
           {item.customerCategory ? <DetailField label="Kategori Pelanggan" value={item.customerCategory} colors={colors} /> : null}
           {kendaraanDetail ? <DetailField label="Kendaraan" value={kendaraanDetail} colors={colors} /> : null}
           {getMapsUrl(item) ? (

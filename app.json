@@ -20,7 +20,7 @@
     },
     "android": {
       "package": "id.xsha.kurir",
-      "versionCode": 14,
+      "versionCode": 15,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#78008e",
